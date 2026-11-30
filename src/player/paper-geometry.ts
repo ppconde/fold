@@ -109,10 +109,11 @@ export function lineGroups(
 }
 
 /** Flat segments cut into a mountain line's dash-dot (dash 8, gap 3, dot 2, gap 3, as the crease diagram's), `unit`
- * long per step of it. Its phase is taken along the line, so a crease repeated on stacked layers dashes as one. */
-export function dashDot(flat: number[], unit: number): number[] {
-  const steps = [8, 3, 2, 3].map((x) => x * unit);
-  const period = 16 * unit;
+ * long per step of it, or into `pattern` (a valley's dashes: 6, 4). Its phase is taken along the line, so a crease
+ * repeated on stacked layers dashes as one. */
+export function dashDot(flat: number[], unit: number, pattern = [8, 3, 2, 3]): number[] {
+  const steps = pattern.map((x) => x * unit);
+  const period = steps.reduce((a, b) => a + b);
   const out: number[] = [];
   for (let i = 0; i < flat.length; i += 6) {
     let [a, b] = [new Vector3(...flat.slice(i, i + 3)), new Vector3(...flat.slice(i + 3, i + 6))];
@@ -126,7 +127,7 @@ export function dashDot(flat: number[], unit: number): number[] {
     const dir = d.normalize();
     const at = (s: number) => a.clone().addScaledVector(dir, s).toArray();
     for (let s = -(((a.dot(dir) % period) + period) % period), k = 0; s < length; k++) {
-      const e = s + steps[k % 4];
+      const e = s + steps[k % steps.length];
       if (k % 2 === 0 && e > 0) out.push(...at(Math.max(s, 0)), ...at(Math.min(e, length)));
       s = e;
     }

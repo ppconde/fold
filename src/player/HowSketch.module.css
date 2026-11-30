@@ -66,6 +66,7 @@
 .peek,
 .edge,
 .fold,
+.valley,
 .landing,
 .push,
 .arrow,
@@ -94,10 +95,15 @@
   stroke-opacity: 0.45;
 }
 
-/* a mountain fold, as in the crease diagram */
-.fold {
+/* a mountain fold, as in the crease diagram; an outside reverse fold's is a valley */
+.fold,
+.valley {
   stroke-width: 1.3;
   stroke-dasharray: 8 3 2 3;
+}
+
+.valley {
+  stroke-dasharray: 6 4;
 }
 
 /* where paper goes: dotted */

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { foldedPositions, layerHeights, movingFaces, reverseFan } from '../src/fold/fold';
 import { loadModel } from '../src/fold/load-model';
+import { reverseFold } from '../src/fold/reverse';
 import type { Vec2 } from '../src/fold/types';
+import { howDrawing } from '../src/player/how-drawing';
 import { buildFold } from './build';
 import { checkModel } from './check';
 import { diamond, diamondSequence, foldSequence } from './sequence';
@@ -169,6 +171,13 @@ describe('foldSequence', () => {
     const fan = reverseFan(model, 3);
     expect(fan?.outside).toBe(true);
     expect(fan?.group.every((g, f) => g === (flap.has(f) ? 0 : null))).toBe(true);
+    // drawn as the book draws it: a valley line and the tip's arrow, nothing pushed in
+    expect(reverseFold(model, 3)?.pushes).toEqual([]);
+    expect(howDrawing(model, 3)?.frames.map((f) => [f.outside, f.push])).toEqual([
+      [true, null],
+      [true, null],
+      [true, null]
+    ]);
   });
 
   it('turns a two-layer flap back over both its hinges', () => {

@@ -25,13 +25,14 @@ export type HowFrame = {
   faces: HowFace[];
   /** The layer behind the flap, parted a little: its white side peeks out (first frame only). */
   peek: Vec2[] | null;
-  /** The fold line, a mountain line (first two frames). */
+  /** The fold line, a mountain line (first two frames); a valley line on an outside reverse fold. */
   fold: Seg[];
+  outside: boolean;
   /** The flap's flipping edge; a ghost is where it goes (second frame) or where it was (third). */
   spine: (Seg & { ghost: boolean })[];
   /** Where the flap lands, dotted (second frame). */
   landing: Vec2[] | null;
-  /** The broad push arrow at the spine; `dir` is unit and points in (second frame). */
+  /** The broad push arrow at the spine; `dir` is unit and points in (second frame, inside reverse folds). */
   push: { at: Vec2; dir: Vec2 } | null;
   /** The tip's path as the 3D model takes it, to where it lands, with a filled head at its end (second frame). */
   arrow: Vec2[] | null;
@@ -205,7 +206,7 @@ export function howDrawing(model: Model, step: number): HowDrawing | null {
   const solid = (segs: Seg[]) => segs.map((g) => ({ ...g, ghost: false }));
   const [peekDir, pushDir] = [across(spines[0], flaps[0]), across(spines[1], flaps[1])];
   const shift = 0.03 * size;
-  const none = { peek: null, landing: null, push: null, arrow: null };
+  const none = { peek: null, landing: null, push: null, arrow: null, outside: fan.outside };
   list[step] = {
     pivot,
     flapStart,
@@ -227,7 +228,9 @@ export function howDrawing(model: Model, step: number): HowDrawing | null {
         fold: folds[1],
         spine: [...solid(spines[1]), ...ghost(spineEnd)],
         landing: flapEnd,
-        push: { at: [pivot[0] - pushDir[0] * 0.04 * size, pivot[1] - pushDir[1] * 0.04 * size], dir: pushDir },
+        push: fan.outside
+          ? null
+          : { at: [pivot[0] - pushDir[0] * 0.04 * size, pivot[1] - pushDir[1] * 0.04 * size], dir: pushDir },
         arrow: path
       },
       { ...none, box: boxes[2], faces: frameFaces[2], fold: [], spine: [...solid(spineEnd), ...ghost(spineStart)] }

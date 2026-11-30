@@ -95,6 +95,12 @@ export const en = {
       'Close and flatten. The folded edge now points the other way: the flap is inside out'
     ],
     insideOut: "The flap turns inside out and goes in between the body's layers.",
+    howStepsOutside: [
+      "Open the flap's two layers a little. The folded edge in yellow is the one you'll turn inside out",
+      'Fold the layers back along the line, round the outside: the folded edge flips and wraps over the body',
+      'Close and flatten. The flap now wraps round the outside, inside out'
+    ],
+    wrapsOut: 'The flap turns inside out and wraps round the outside of the body.',
     help: {
       link: 'help',
       open: 'How to use',
