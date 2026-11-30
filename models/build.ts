@@ -229,7 +229,7 @@ export function buildFold(src: ModelSource) {
   const swung = frames.reduce((at: number[], frame, i) => {
     const knot = frame['foldapp:path']?.at(-1);
     return frame.edges_foldAngle.map((a, e) => {
-      if ((src.steps[i].tuck || src.steps[i].settle) && knot && Math.abs(a) === 180 && knot[e] === -a) return knot[e];
+      if (src.steps[i].tuck && knot && Math.abs(a) === 180 && knot[e] === -a) return knot[e];
       return i && a === frames[i - 1].edges_foldAngle[e] ? at[e] : a;
     });
   }, []);
