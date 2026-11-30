@@ -17,7 +17,7 @@ test('home leads through the library to a model', async ({ page }) => {
     /Paper plane/,
     /Pig/,
     /Yakko-san/,
-    /Lantern/
+    /Paper lantern/
   ]);
 
   await page.getByRole('link', { name: /Tulip/ }).click();
