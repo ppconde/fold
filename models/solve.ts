@@ -1,11 +1,12 @@
 import { MathUtils, type Matrix4, Vector3 } from 'three';
 import { movedCreases } from '../src/fold/creases';
 import { cornerKeys } from '../src/fold/cuts';
-import { endsOpen, pathAngles, rootTransforms, treeEdges } from '../src/fold/fold';
+import { endsOpen, movingFaces, pathAngles, rootTransforms, treeEdges } from '../src/fold/fold';
 import { loadModel } from '../src/fold/load-model';
 import type { FaceOrder, Model, Vec2 } from '../src/fold/types';
 import { overlap } from './arrange';
 import type { Tuck } from './build';
+import { crossings, interleaved, wrongSides } from './check';
 
 type Frame = {
   edges_foldAngle: number[];
@@ -227,13 +228,19 @@ function bridged(model: Model, k: number, vars: number[], knots: number[][], dep
   return out;
 }
 
+const asList = (m: Map<string, 1 | -1>): FaceOrder[] =>
+  [...m].flatMap(([key, s]) => {
+    const [f, g] = key.split(',').map(Number);
+    return f < g ? [[f, g, s] as FaceOrder] : [];
+  });
+
 /**
  * FOLD faceOrders for every step, read off the motion: two faces that lie on each other at the end of a
  * step keep their order if they moved as one; otherwise the side one approaches the other from, just before
  * the step lands, is the side it ends on; a tuck (`tucks[k - 1]` for step k) then moves its flaps inside.
  * Written only where the stacking changes. Edits `fold`.
  */
-export function motionOrders(fold: Fold, tucks: (Tuck<number> | undefined)[] = []): void {
+export function motionOrders(fold: Fold, tucks: (Tuck<number> | undefined)[] = [], settles: boolean[] = []): void {
   const model = loadModel(fold);
   const near = (a: Matrix4, b: Matrix4) => a.elements.every((x, i) => Math.abs(x - b.elements[i]) < 1e-7);
   let before: Matrix4[] = rootTransforms(model, model.steps[0].angles, 0);
@@ -248,7 +255,7 @@ export function motionOrders(fold: Fold, tucks: (Tuck<number> | undefined)[] = [
       continue;
     }
     // just before landing; a tuck's last stretch only relabels its creases, so just before that
-    const landing = tucks[k - 1] ? 1 - 1 / (model.steps[k].path.length + 1) : 1;
+    const landing = tucks[k - 1] || settles[k - 1] ? 1 - 1 / (model.steps[k].path.length + 1) : 1;
     const soon = rootTransforms(model, pathAngles(model, k, landing - 1e-3), k);
     // turns of +180° and −180° end alike: a pair only keeps its order if it also moved together on the way
     const half = rootTransforms(model, pathAngles(model, k, 0.5), k);
@@ -294,16 +301,17 @@ export function motionOrders(fold: Fold, tucks: (Tuck<number> | undefined)[] = [
         next.set(key, d > 0 ? 1 : -1);
       }
     }
-    const asList = (m: Map<string, 1 | -1>): FaceOrder[] =>
-      [...m].flatMap(([key, s]) => {
-        const [f, g] = key.split(',').map(Number);
-        return f < g ? [[f, g, s] as FaceOrder] : [];
-      });
     const tuck = tucks[k - 1];
-    if (tuck) {
-      // the stack as the paper lands, before the tuck's layers change places (the player blends through it)
+    if (tuck || settles[k - 1]) {
+      // the stack as the paper lands, before the layers change places (the player blends through it)
       fold.file_frames[k - 1]['foldapp:landedOrders'] = asList(next);
-      tuckIn(next, tuck, orders, before, E);
+      if (tuck) tuckIn(next, tuck, orders, before, E);
+      // the faces it moves, and those either side of a crease it only relabels
+      else {
+        const [a, b] = [model.steps[k - 1].angles, model.steps[k].angles];
+        const relabelled = a.flatMap((x, e) => (Math.abs(x) === 180 && b[e] === -x ? model.edgeFaces[e] : []));
+        settle(fold, k, next, new Set([...movingFaces(model, k), ...relabelled]));
+      }
     }
     orders = next;
     before = E;
@@ -313,6 +321,47 @@ export function motionOrders(fold: Fold, tucks: (Tuck<number> | undefined)[] = [
     else delete fold.file_frames[k - 1].faceOrders;
     last = json;
   }
+}
+
+/** Pairs a settling step may reorder: the search below tries every order, so it stays small. */
+const SETTLE_PAIRS = 12;
+
+/**
+ * Settle a collapse's moving faces into the stacking that passes the checks: each pair with a moving face
+ * takes the order that leaves no layers crossing, no fold on its wrong side and no faces through each other,
+ * trying every combination (the first found wins). Edits `orders`.
+ */
+function settle(fold: Fold, k: number, orders: Map<string, 1 | -1>, moving: ReadonlySet<number>): void {
+  const keys = [...orders.keys()].filter((key) => {
+    const [f, g] = key.split(',').map(Number);
+    return f < g && (moving.has(f) || moving.has(g));
+  });
+  if (keys.length > SETTLE_PAIRS)
+    throw new Error(
+      `Step ${k} settles ${keys.length} pairs of faces; more than ${SETTLE_PAIRS} is too many to search.`
+    );
+  const frame = fold.file_frames[k - 1];
+  const landed = keys.map((key) => orders.get(key) as 1 | -1);
+  const set = (mask: number) =>
+    keys.forEach((key, i) => {
+      const [f, g] = key.split(',');
+      const s = (((mask >> i) & 1 ? -1 : 1) * landed[i]) as 1 | -1;
+      // the order read against the other face flips with it
+      const back = orders.get(`${g},${f}`);
+      if (back) orders.set(`${g},${f}`, (back * s * (orders.get(key) as number)) as 1 | -1);
+      orders.set(key, s);
+    });
+  for (let mask = 0; mask < 1 << keys.length; mask++) {
+    set(mask);
+    frame.faceOrders = asList(orders);
+    try {
+      const m = loadModel(fold);
+      if (!interleaved(m, k).length && !wrongSides(m, k).length && !crossings(m, k, 1).length) return;
+    } catch {
+      // the orders contradict each other: not a stacking
+    }
+  }
+  throw new Error(`Step ${k}: no stacking of the faces it moves passes the checks.`);
 }
 
 /**

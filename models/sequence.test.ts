@@ -258,6 +258,19 @@ describe('foldSequence', () => {
     expect(checkModel(loadModel(buildFold(s.source({ ...entry, tags: [], solve: true }))))).toEqual([]);
   });
 
+  it('settles a collapse that relabels a flat crease: the paper lands, then its layers change places', () => {
+    const s = foldSequence();
+    s.fold('half', [0.5, 0], [0.5, 1], { valley: true, hold: [0.75, 0.5], ...text });
+    s.collapse({ half1: -180 }, { hold: [0.75, 0.5], ...text });
+    const model = loadModel(buildFold(s.source({ ...entry, tags: [], solve: true })));
+    expect(checkModel(model)).toEqual([]);
+    expect(model.steps[2].landedOrders).toBeDefined();
+    // the flap folded over now lies behind
+    const [flap, base] = [0, 1].map((i) => model.faceCentroids.findIndex(([x]) => x < 0.5 === !i));
+    const h = (k: number) => layerHeights(model, k);
+    expect([h(1)[flap] > h(1)[base], h(2)[flap] > h(2)[base]]).toEqual([true, false]);
+  });
+
   it('orders faces that land exactly on each other through a many-layer fold', () => {
     const model = loadModel(buildFold(snailOpening().source({ ...entry, tags: [], solve: true })));
     expect(checkModel(model)).toEqual([]);
