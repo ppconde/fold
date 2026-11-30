@@ -17,7 +17,7 @@ test('home leads through the library to a model', async ({ page }) => {
     /Paper plane/,
     /Pig/,
     /Yakko-san/,
-    /Square base/
+    /Lantern/
   ]);
 
   await page.getByRole('link', { name: /Tulip/ }).click();
@@ -139,7 +139,7 @@ test('one button clears the search and both filters', async ({ page }) => {
 });
 
 test('a long library splits into pages, and a new filter starts on the first', async ({ page }) => {
-  // the real models run five onto a second page; add a few more there
+  // the real models run six onto a second page; add a few more there
   await page.route('/models/models.json', async (route) => {
     const index = await (await route.fetch()).json();
     for (const n of [1, 2, 3]) {
@@ -158,6 +158,7 @@ test('a long library splits into pages, and a new filter starts on the first', a
   await expect(pages.getByRole('link', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');
   await expect(pages.getByRole('link', { name: 'Page 1' })).not.toHaveAttribute('aria-current');
   await expect(models).toHaveText([
+    /Square base/,
     /Kite base/,
     /Kannon fold/,
     /Blintz base/,
@@ -169,7 +170,7 @@ test('a long library splits into pages, and a new filter starts on the first', a
   ]);
 
   await page.reload();
-  await expect(models).toHaveCount(8);
+  await expect(models).toHaveCount(9);
   await pages.getByRole('link', { name: 'Page 1' }).click();
   await expect(page).not.toHaveURL(/page=/);
   await expect(pages.getByRole('link', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
@@ -182,6 +183,7 @@ test('a long library splits into pages, and a new filter starts on the first', a
 test('a page past the end shows the last one, and one page needs no pager', async ({ page }) => {
   await page.goto('/library?page=9');
   await expect(page.getByRole('list', { name: 'Models' }).getByRole('link')).toHaveText([
+    /Square base/,
     /Kite base/,
     /Kannon fold/,
     /Blintz base/,
