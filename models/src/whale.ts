@@ -159,7 +159,7 @@ export default s.source({
   name: { en: 'Whale', pt: 'Baleia' },
   japaneseName: 'Kujira',
   category: 'animals',
-  difficulty: 'easy',
+  difficulty: 'medium',
   tags: ['whale', 'animal', 'sea'],
   paperColor: '#3E5C76',
   solve: true
