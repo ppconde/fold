@@ -17,9 +17,10 @@ type StackPiece = { outline: Vec2[]; toView: Matrix3; frontUp: boolean };
  * A reverse fold that swings its flaps over one group of `layers` as one stack, but ends tucked in: between
  * the two groups (inside whatever lies beyond the group passed), the flaps turning one way and the other
  * swapping sides of each other. Outlines on the flat sheet; each pair holds the layers whose flaps go behind,
- * then those whose flaps come forward (`layers`: what stays of them).
+ * then those whose flaps come forward (`layers`: what stays of them). `outside`: an outside reverse fold, which
+ * ends wrapped round the body instead: the first flaps (those that turn against the swing) go past it to its far side.
  */
-export type Tuck<T = Vec2[]> = { layers: [T[], T[]]; flaps: [T[], T[]] };
+export type Tuck<T = Vec2[]> = { layers: [T[], T[]]; flaps: [T[], T[]]; outside?: boolean };
 
 export type SourceStep = {
   en: string;
@@ -185,7 +186,8 @@ export function buildFold(src: ModelSource) {
       (st) =>
         st.tuck && {
           layers: st.tuck.layers.map(facesIn),
-          flaps: st.tuck.flaps.map(facesIn)
+          flaps: st.tuck.flaps.map(facesIn),
+          outside: st.tuck.outside
         }
     );
     motionOrders(fold, tucks as (Tuck<number> | undefined)[]);

@@ -323,11 +323,26 @@ export function motionOrders(fold: Fold, tucks: (Tuck<number> | undefined)[] = [
  */
 function tuckIn(
   orders: Map<string, 1 | -1>,
-  { layers, flaps }: Tuck<number>,
+  { layers, flaps, outside }: Tuck<number>,
   before: Map<string, 1 | -1>,
   was: Matrix4[],
   now: Matrix4[]
 ): void {
+  const flip = (f: number, g: number) => {
+    for (const key of [`${f},${g}`, `${g},${f}`]) {
+      const s = orders.get(key);
+      if (s) orders.set(key, -s as 1 | -1);
+    }
+  };
+  // outside: the stack landed on the body; the flaps that turn against the swing go round it to the far side,
+  // past the other flaps too
+  if (outside) {
+    for (const [key] of orders) {
+      const [f, g] = key.split(',').map(Number);
+      if (f < g && flaps[0].includes(f) !== flaps[0].includes(g)) flip(f, g);
+    }
+    return;
+  }
   // an order is relative to the face it is read against; turn it into "f above g" with that face's facing
   const facing = (T: Matrix4) => Math.sign(T.elements[10]);
   // where each face lay in the stack as the step began: the longest chains of faces over and under it, as the
@@ -368,11 +383,5 @@ function tuckIn(
     orders.set(`${x},${g}`, ((onTop ? 1 : -1) * facing(now[g])) as 1 | -1);
     orders.set(`${g},${x}`, ((onTop ? -1 : 1) * facing(now[x])) as 1 | -1);
   }
-  const flip = (f: number, g: number) => {
-    for (const key of [`${f},${g}`, `${g},${f}`]) {
-      const s = orders.get(key);
-      if (s) orders.set(key, -s as 1 | -1);
-    }
-  };
   for (const a of flaps[0]) for (const b of flaps[1]) flip(a, b);
 }

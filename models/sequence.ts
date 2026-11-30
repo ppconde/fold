@@ -89,8 +89,11 @@ type FoldOptions = Text & {
    * stack, false behind, before it tucks in.
    */
   over?: boolean;
-  /** With `over`: end tucked inside as a real reverse fold does all the same, the layers changing places as it lands (see `Tuck`). */
-  tuck?: boolean;
+  /**
+   * With `over`: end tucked inside as a real reverse fold does all the same, the layers changing places as it lands
+   * (see `Tuck`); 'outside': wrapped round the body instead, an outside reverse fold.
+   */
+  tuck?: boolean | 'outside';
 };
 
 /**
@@ -292,7 +295,7 @@ export function foldSequence(start: Vec3 = [0, 0, 0], size: Vec2 = [1, 1]) {
           const angle = (valley === piece.frontUp ? 1 : -1) * 180;
           const [from, to] = cutEnds.map((e) => apply(back, e));
           const reverse = typeof opts.valley === 'function';
-          for (const key of claim(name, from, to, angle > 0 ? 'V' : 'M', reverse, opts.tuck)) {
+          for (const key of claim(name, from, to, angle > 0 ? 'V' : 'M', reverse, !!opts.tuck)) {
             fold[key] = angle;
             if (opts.over !== undefined) swing[key] = (opts.over === piece.frontUp ? 1 : -1) * 180;
           }
@@ -331,9 +334,19 @@ export function foldSequence(start: Vec3 = [0, 0, 0], size: Vec2 = [1, 1]) {
         if (sides.length === 2 && sides[0] !== sides[1] && !(key in fold) && c.assignment !== 'C')
           fold[key] = -(state[key] ?? 0);
       }
-      // a simple fold turns the moving layers over as one: they reverse, and land on top (valley) or underneath
+      // a simple fold turns the moving layers over as one: they reverse, and land on top (valley) or underneath;
+      // an outside reverse fold's flaps wrap round the rest, those that turn forward on top
       flaps.reverse();
-      pieces = opts.valley ? [...next, ...flaps] : [...flaps, ...next];
+      const wrap = opts.tuck === 'outside';
+      if (wrap) {
+        tuck.flaps = opts.over ? tuck.flaps : [tuck.flaps[1], tuck.flaps[0]];
+        tuck.outside = true;
+      }
+      pieces = wrap
+        ? [...flaps.filter((f) => !moved.get(f)), ...next, ...flaps.filter((f) => moved.get(f))]
+        : opts.valley
+          ? [...next, ...flaps]
+          : [...flaps, ...next];
       let hold: Vec2 | undefined;
       if (opts.hold) {
         const still = pieces.find(

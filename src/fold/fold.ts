@@ -604,6 +604,8 @@ export type ReverseFan = {
   reach: number;
   /** The flap's length halfway, as a share of its length: just short enough to stay inside the body. */
   fit: number;
+  /** The flap ends wrapped round the body (an outside reverse fold): its layers part to their sides of it first. */
+  outside: boolean;
   /** The body's far edge, which its two sides open about. */
   hinge: { point: Vec3; dir: Vec3 };
   /** Per face: 0 for the flap, the side of the body it opens with (+1 above the flap, −1 below), or null for paper
@@ -697,11 +699,21 @@ export function reverseFan(model: Model, step: number): ReverseFan | null {
   const between = new Set(
     model.steps[step].faceOrders.flatMap(([f, g]) => (moving.has(f) === moving.has(g) ? [] : [moving.has(f) ? g : f]))
   );
-  const opens = Math.abs(edge((f) => between.has(f), false) - edge(still, false)) < 1e-6;
   const height = (x: Vector3) => x.clone().sub(pivot).dot(n);
+  // an outside reverse fold's flap ends wrapped round the body: some layer it touches has the flap on both sides
+  const level = (f: number) => height(mean(to[f].map(V)));
+  const touching = (g: number) =>
+    model.steps[step].faceOrders.flatMap(([a, b]) =>
+      a === g && moving.has(b) ? [b] : b === g && moving.has(a) ? [a] : []
+    );
+  const outside = [...between].some((g) => {
+    const sides = touching(g).map((f) => Math.sign(level(f) - level(g)));
+    return sides.includes(1) && sides.includes(-1);
+  });
+  const opens = !outside && Math.abs(edge((f) => between.has(f), false) - edge(still, false)) < 1e-6;
   const middle = height(mean(corners(to, flap)));
   const group = model.faces.map((_, f): 0 | 1 | -1 | null =>
-    moving.has(f) ? 0 : !opens ? null : height(mean(to[f].map(V))) > middle ? 1 : -1
+    moving.has(f) ? 0 : !opens ? null : level(f) > middle ? 1 : -1
   );
   // each side turns the way that takes it away from the flap
   const away = (g: 1 | -1): 1 | -1 => {
@@ -718,6 +730,7 @@ export function reverseFan(model: Model, step: number): ReverseFan | null {
     side,
     reach,
     fit,
+    outside,
     hinge: { point: hinge.toArray() as Vec3, dir: dir.toArray() as Vec3 },
     group,
     sense: { 1: away(1), [-1]: away(-1) } as Record<1 | -1, 1 | -1>,
@@ -755,7 +768,7 @@ function fanned(fan: ReverseFan, plain: Vec3[][], s: number): Vec3[][] {
       // a corner on the fold line's other half goes round with the rest of the flap
       const phi = (Math.PI - Math.abs(at) < 1e-9 ? fan.side * Math.PI : at) * (1 - 2 * s);
       const r = k * Math.hypot(a, b);
-      const h = start.dot(n) + (end.dot(n) - start.dot(n)) * s;
+      const h = start.dot(n) + (end.dot(n) - start.dot(n)) * (fan.outside ? Math.min(1, 2 * s) : s);
       return point
         .copy(pivot)
         .addScaledVector(line, r * Math.cos(phi))
