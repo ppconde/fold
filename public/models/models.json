@@ -150,6 +150,22 @@
       "thumbnail": "/models/yakko-san.svg"
     },
     {
+      "id": "lantern",
+      "name": {
+        "en": "Paper lantern",
+        "pt": "Lanterna de papel"
+      },
+      "japaneseName": "Chochin",
+      "category": "objects",
+      "difficulty": "medium",
+      "tags": [
+        "lantern",
+        "chochin",
+        "kannon"
+      ],
+      "thumbnail": "/models/lantern.svg"
+    },
+    {
       "id": "square-base",
       "name": {
         "en": "Square base",
