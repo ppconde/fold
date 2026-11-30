@@ -109,8 +109,9 @@ export function Paper({
     () => pushes.map(({ outline }) => new Float32Array([0, 1, 6, 2, 3, 4, 2, 4, 5].flatMap((k) => outline[k]))),
     [pushes]
   );
-  // a reverse fold's line is a mountain fold: dash-dot, as the crease diagram draws it
+  // a reverse fold's line is a mountain fold: dash-dot, as the crease diagram draws it; an outside one's is a valley
   const dashUnit = useMemo(() => (reverse ? 0.0025 * paperExtent(model).size : 0), [reverse, model]);
+  const dashes = reverse?.fan.outside ? [6, 4] : undefined;
   const { center } = paperExtent(model);
   // lines are drawn over the paper, only where nothing hides them (visible-lines.ts): copies of a crease on layers
   // underneath would otherwise poke through the top one, and on steep faces a line would sink behind its own
@@ -143,7 +144,7 @@ export function Paper({
       setSegments(borders.current, bordersSeen);
       setSegments(folded.current, foldedSeen);
       setSegments(flat.current, seen('flat'));
-      const activeLines = dashUnit ? dashDot(activeSeen, dashUnit) : activeSeen;
+      const activeLines = dashUnit ? dashDot(activeSeen, dashUnit, dashes) : activeSeen;
       setSegments(active.current, activeLines);
       setSegments(cut.current, cutSeen);
       setSegments(bordersHalo.current, pattern ? bordersSeen : []);
@@ -153,7 +154,7 @@ export function Paper({
       // all of it, hidden or not, as the How drawings show it through the layers it goes between
       setSegments(spine.current, g.spine);
     },
-    [model, geometry, faceOf, dashUnit, pattern]
+    [model, geometry, faceOf, dashUnit, dashes, pattern]
   );
   // biome-ignore lint/correctness/useExhaustiveDependencies: draw changing is the trigger
   useLayoutEffect(() => {

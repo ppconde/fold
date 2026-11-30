@@ -36,7 +36,14 @@ export function reverseFold(model: Model, step: number): ReverseFold | null {
   const pushes = fan && pushArrows(model, step);
   list[step] =
     fan && tuck && pushes
-      ? { fan, spine: spineEdges(model, step), landing: landingAt(model, step), tuck, pushes }
+      ? // an outside reverse fold folds the flap back round the body: nothing is pushed in, so no push mark
+        {
+          fan,
+          spine: spineEdges(model, step),
+          landing: landingAt(model, step),
+          tuck,
+          pushes: fan.outside ? [] : pushes
+        }
       : null;
   return list[step];
 }

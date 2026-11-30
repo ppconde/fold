@@ -39,7 +39,7 @@ function Frame({ frame, paperColor, k, head }: { frame: HowFrame; paperColor: st
       {frame.fold.map((s) => (
         <line
           key={`${s.from}${s.to}`}
-          className={styles.fold}
+          className={frame.outside ? styles.valley : styles.fold}
           x1={s.from[0]}
           y1={s.from[1]}
           x2={s.to[0]}
@@ -122,6 +122,7 @@ export function HowSketch({
 }) {
   const t = useT().player;
   const drawing = useMemo(() => howDrawing(model, step), [model, step]);
+  const captions = drawing?.frames[0].outside ? t.howStepsOutside : t.howSteps;
   const row = useRef<HTMLOListElement>(null);
   const settle = useRef(0);
   // a hand on the row since it last came to rest: only then is a scroll a swipe, not the row following the fold
@@ -152,7 +153,7 @@ export function HowSketch({
       <Drawing frame={drawing.frames[frame]} paperColor={model.paperColor} />
       {/* every caption in one cell, the others hidden, so the longest sets its height and nothing jumps */}
       <figcaption>
-        {t.howSteps.map((caption, i) => (
+        {captions.map((caption, i) => (
           <span key={caption} hidden={i !== frame}>
             {caption}
           </span>
@@ -161,17 +162,17 @@ export function HowSketch({
       <ol
         ref={row}
         className={styles.frames}
-        aria-label={t.insideOut}
+        aria-label={drawing.frames[0].outside ? t.wrapsOut : t.insideOut}
         onScroll={(e) => onScroll(e.currentTarget)}
         onPointerDown={hand}
         onWheel={hand}
         onKeyDown={hand}
       >
         {drawing.frames.map((f, i) => (
-          <li key={t.howSteps[i]}>
+          <li key={captions[i]}>
             <button
               type="button"
-              aria-label={`${i + 1}. ${t.howSteps[i]}`}
+              aria-label={`${i + 1}. ${captions[i]}`}
               aria-current={i === frame ? 'step' : undefined}
               onClick={() => onPick(i as 0 | 1 | 2)}
             >
@@ -182,7 +183,7 @@ export function HowSketch({
       </ol>
       <span className={styles.dots} aria-hidden="true">
         {drawing.frames.map((_, i) => (
-          <i key={t.howSteps[i]} data-current={i === frame} />
+          <i key={captions[i]} data-current={i === frame} />
         ))}
       </span>
     </figure>

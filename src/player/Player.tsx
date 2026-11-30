@@ -206,7 +206,7 @@ export function Player({ entry, model, initialStep, onSettle }: Props) {
               frame={sketchFrame(progress(state.t), reverse.landing)}
               onPick={(i) => dispatch({ type: 'scrub', t: sketchT(i, reverse.landing) })}
             />
-            <p className={styles.insideOut}>{t.insideOut}</p>
+            <p className={styles.insideOut}>{reverse.fan.outside ? t.wrapsOut : t.insideOut}</p>
             <CreaseDiagram model={model} step={state.step} />
           </div>
         ) : (

@@ -52,7 +52,12 @@ The system also has view marks: turn over, rotate, zoom in and zoom out.
 - a **push** mark on the folded edge (the spine) where the fold line meets it;
 - a curved arrow showing where the tip goes.
 
-Tutorials teach it in four steps:
+**Outside reverse fold** (the pheasant's neck and head) wraps the flap round the outside of the body instead. The book (p15) draws it with:
+- the fold line as a **valley fold** on the near layer;
+- curved arrows taking the tip back round the outside;
+- no push mark, since nothing is pushed in.
+
+Tutorials teach the inside one in four steps:
 1. Fold along the line and unfold, so the crease exists.
 2. Open the layers a little, and turn the near crease the other way.
 3. Push the tip in between the layers.
@@ -65,12 +70,12 @@ Books show the two sides of the paper by tone: the coloured side shaded or colou
 ## How the app uses it
 
 - **Crease diagram** (`src/player/CreaseDiagram.module.css`): valley `stroke-dasharray: 6 4` (dashed), mountain `8 3 2 3` (dash-dot). It already follows the system.
-- **"How" drawings for reverse folds** (`src/player/how-drawing.ts`, drawn from the model): each frame is the stage's own pose at the moment it stands for, and the tip's arrow follows the path the stage takes, so drawing and animation agree. They use the marks above. The fold line is a mountain line, there is a push mark at the spine, a curved arrow shows the tip's path, a dotted outline shows where the flap lands, the white inside shows wherever the layers part, and the flipping edge is yellow (below).
+- **"How" drawings for reverse folds** (`src/player/how-drawing.ts`, drawn from the model): each frame is the stage's own pose at the moment it stands for, and the tip's arrow follows the path the stage takes, so drawing and animation agree. They use the marks above. The fold line is a mountain line (a valley on an outside reverse fold, which has no push mark and its own captions), there is a push mark at the spine, a curved arrow shows the tip's path, a dotted outline shows where the flap lands, the white inside shows wherever the layers part, and the flipping edge is yellow (below).
 - **On-stage 3D marks on reverse folds** (`src/fold/reverse.ts`, drawn by `src/player/Paper.tsx`) use the system's own marks, as a book draws the step:
-  - the fold line is dash-dot, a mountain fold;
-  - a hollow push arrow lies flat on the paper, filled with the paper's back colour, pointing at the folded edge where the fold line meets it. Only the one on the camera's side of the paper shows;
+  - the fold line is dash-dot, a mountain fold (dashed, a valley, on an outside reverse fold);
+  - on an inside reverse fold, a hollow push arrow lies flat on the paper, filled with the paper's back colour, pointing at the folded edge where the fold line meets it. Only the one on the camera's side of the paper shows;
   - a curved arrow with a filled head runs from the tip to where it lands, bowed a little out from the body.
-- **Key to the marks** (`MarksKey` in `src/player/Player.tsx`): under the How drawings on a reverse fold, each stage mark drawn small with a line on what it means. It is open the first time one shows and starts closed after that. On the phone sheet it is the third button of the slot toggle (Moves, Creases, Marks: ink icons on their own row, each a 44px tap area), shown across the sheet in the step text's place.
+- **Key to the marks** (`HelpSheet` in `src/player/Player.tsx`, behind "help"): each stage mark drawn small with a line on what it means.
 
 ## Our additions
 

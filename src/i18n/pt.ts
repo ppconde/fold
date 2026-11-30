@@ -98,6 +98,12 @@ export const pt: Dictionary = {
       'Fecha e alisa. A dobra aponta agora ao contrário: a aba está do avesso'
     ],
     insideOut: 'A aba vira do avesso e entra entre as camadas do corpo.',
+    howStepsOutside: [
+      'Abre um pouco as duas camadas da aba. A dobra a amarelo é a que vais virar do avesso',
+      'Dobra as camadas para trás pela linha, por fora: a dobra vira e envolve o corpo',
+      'Fecha e alisa. A aba envolve agora o corpo por fora, do avesso'
+    ],
+    wrapsOut: 'A aba vira do avesso e envolve o corpo por fora.',
     help: {
       link: 'ajuda',
       open: 'Como usar',
