@@ -35,6 +35,7 @@ describe('fetchIndex', () => {
       'paper-plane',
       'pig',
       'yakko-san',
+      'lantern',
       'square-base',
       'kite-base',
       'kannon-base',

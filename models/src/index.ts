@@ -8,6 +8,7 @@ import dogFace from './dog-face';
 import dove from './dove';
 import kannonBase from './kannon-base';
 import kiteBase from './kite-base';
+import lantern from './lantern';
 import paperPlane from './paper-plane';
 import pig from './pig';
 import squareBase from './square-base';
@@ -26,6 +27,7 @@ export const sources: ModelSource[] = [
   paperPlane,
   pig,
   yakkoSan,
+  lantern,
   squareBase,
   kiteBase,
   kannonBase,
