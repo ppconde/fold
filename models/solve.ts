@@ -331,12 +331,15 @@ function tuckIn(
   // an order is relative to the face it is read against; turn it into "f above g" with that face's facing
   const facing = (T: Matrix4) => Math.sign(T.elements[10]);
   // where each face lay in the stack as the step began: the longest chains of faces over and under it, as the
-  // share of the stack above it (a face over another always has the smaller share)
+  // share of the stack above it (a face over another always has the smaller share). Read in this step's frame:
+  // the two frames can differ by a turn-over, every face of the body flipping between them
+  const still = layers.flat()[0];
+  const turned = facing(was[still]) * facing(now[still]);
   const over = new Map<number, number[]>();
   const under = new Map<number, number[]>();
   for (const [key, s] of before) {
     const [f, g] = key.split(',').map(Number);
-    if (s * facing(was[g]) > 0) {
+    if (s * facing(was[g]) * turned > 0) {
       over.set(g, [...(over.get(g) ?? []), f]);
       under.set(f, [...(under.get(f) ?? []), g]);
     }

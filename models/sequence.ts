@@ -1,7 +1,7 @@
 import { Euler, MathUtils, Matrix3, Matrix4, Vector2 } from 'three';
 import type { Vec2, Vec3 } from '../src/fold/types';
 import { arrange, type Crease, signedArea } from './arrange';
-import { inside, type ModelSource, type SourceStep, type Tuck } from './build';
+import { inside, type ModelSource, onOutline, onSegment, type SourceStep, side, type Tuck } from './build';
 
 type Text = { en: string; pt: string };
 /** A flat piece of paper: its outline in paper coordinates, where it lies in the view, and which way it faces. */
@@ -16,7 +16,6 @@ function mirror(p: Vec2, q: Vec2): Matrix3 {
   const s = (2 * dx * dy) / l;
   return new Matrix3().set(c, s, p[0] - c * p[0] - s * p[1], s, -c, p[1] - s * p[0] + c * p[1], 0, 0, 1);
 }
-const side = (p: Vec2, q: Vec2, v: Vec2) => (q[0] - p[0]) * (v[1] - p[1]) - (q[1] - p[1]) * (v[0] - p[0]);
 const area = (poly: Vec2[]) => Math.abs(signedArea(poly));
 
 /** Split a convex outline (view coordinates) by the line p→q into its left part, right part and the cut ends. */
@@ -43,15 +42,6 @@ function cut(poly: Vec2[], p: Vec2, q: Vec2) {
   return { left, right, ends };
 }
 const near = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9;
-/** Is v on segment ab (strictly between the ends when `interior`)? */
-function onSegment(v: Vec2, a: Vec2, b: Vec2, interior = false): boolean {
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  if (Math.abs(side(a, b, v)) > 1e-9 * l) return false;
-  const t = ((v[0] - a[0]) * (b[0] - a[0]) + (v[1] - a[1]) * (b[1] - a[1])) / (l * l);
-  const m = interior ? 1e-9 / l : -1e-9 / l;
-  return t > m && t < 1 - m;
-}
-const onOutline = (v: Vec2, poly: Vec2[]) => poly.some((a, i) => onSegment(v, a, poly[(i + 1) % poly.length]));
 const D = MathUtils.DEG2RAD;
 const rotationOf = (e: Vec3) => new Matrix4().makeRotationFromEuler(new Euler(e[0] * D, e[1] * D, e[2] * D)).elements;
 /** Paper → view on the table plane for a whole-model rotation: R (p − c) + c, c the middle of a `size` sheet. */
