@@ -100,7 +100,7 @@ export default s.source({
   name: { en: 'Crane', pt: 'Grou' },
   japaneseName: 'Orizuru',
   category: 'animals',
-  difficulty: 'medium',
+  difficulty: 'hard',
   tags: ['crane', 'bird', 'classic'],
   paperColor: '#B5524A',
   solve: true

@@ -144,7 +144,7 @@ export default s.source({
   name: { en: 'Yakko-san', pt: 'Yakko-san' },
   japaneseName: 'Yakko-san',
   category: 'figures',
-  difficulty: 'easy',
+  difficulty: 'medium',
   tags: ['servant', 'figure', 'person', 'kimono'],
   paperColor: '#2F4F7F',
   solve: true
