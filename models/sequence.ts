@@ -494,6 +494,24 @@ export function foldSequence(start: Vec3 = [0, 0, 0], size: Vec2 = [1, 1]) {
       split(name, x);
       return Object.keys(creases).find((k) => !before.has(k)) as string;
     },
+    /** The crease from a to b, split off a longer one that starts at a. */
+    segment(a: Vec2, b: Vec2): string {
+      const k = Object.keys(creases).find((n) => {
+        const c = creases[n];
+        const [from, to] = near(c.from, a) ? [c.from, c.to] : [c.to, c.from];
+        const along = (to[0] - from[0]) * (b[1] - from[1]) - (to[1] - from[1]) * (b[0] - from[0]);
+        return (
+          near(from, a) &&
+          Math.abs(along) < 1e-9 &&
+          (b[0] - a[0]) * (to[0] - b[0]) + (b[1] - a[1]) * (to[1] - b[1]) > -1e-9
+        );
+      });
+      if (!k) throw new Error(`No crease runs from ${a} to ${b}.`);
+      if (!near(creases[k].from, b) && !near(creases[k].to, b)) split(k, b);
+      return Object.keys(creases).find((n) =>
+        [creases[n].from, creases[n].to].every((v) => near(v, a) || near(v, b))
+      ) as string;
+    },
     /** Several simple folds made at once, as one step (e.g. both sides of a kite). */
     together(text: Text, folds: () => void) {
       gathering = { ...text, fold: {} };

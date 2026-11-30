@@ -76,33 +76,15 @@ s.turn([0, 0, 0], { en: 'Turn the paper over.', pt: 'Vira o papel.' });
 const creases = s.source({} as never).creases;
 /** A point a quarter turn clockwise about the middle, `k` times. */
 const turn = (k: number, [x, y]: Vec2): Vec2 => (k ? turn(k - 1, [y, 1 - x]) : [x, y]);
-const near = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9;
-/** The crease from a to b, split off a longer one that starts at a. */
-const segment = (a: Vec2, b: Vec2) => {
-  const k = Object.keys(creases).find((n) => {
-    const c = creases[n];
-    const [from, to] = near(c.from, a) ? [c.from, c.to] : [c.to, c.from];
-    const along = (to[0] - from[0]) * (b[1] - from[1]) - (to[1] - from[1]) * (b[0] - from[0]);
-    return (
-      near(from, a) && Math.abs(along) < 1e-9 && (b[0] - a[0]) * (to[0] - b[0]) + (b[1] - a[1]) * (to[1] - b[1]) > -1e-9
-    );
-  });
-  if (!k) throw new Error(`No crease runs from ${a} to ${b}.`);
-  const c = creases[k];
-  if (!near(c.from, b) && !near(c.to, b)) s.split(k, b);
-  return Object.keys(creases).find((n) =>
-    [creases[n].from, creases[n].to].every((v) => near(v, a) || near(v, b))
-  ) as string;
-};
 const squash = (k: number, text: { en: string; pt: string }) => {
   const P = (x: number, y: number) => turn(k, [x, y]);
   const back = (v: Vec2) => turn(4 - k, v);
   // the creases joining the front layers to the square and to the layers behind open flat
   const open = [
-    segment(P(0.5, 0), P(0.375, 0.125)),
-    segment(P(0.5, 0), P(0.625, 0.125)),
-    segment(P(0.25, 0), P(0.375, 0.125)),
-    segment(P(0.75, 0), P(0.625, 0.125))
+    s.segment(P(0.5, 0), P(0.375, 0.125)),
+    s.segment(P(0.5, 0), P(0.625, 0.125)),
+    s.segment(P(0.25, 0), P(0.375, 0.125)),
+    s.segment(P(0.75, 0), P(0.625, 0.125))
   ];
   const before = new Set(Object.keys(creases));
   s.mark('squash', P(0.75, 0.375), P(0.25, 0.375), {

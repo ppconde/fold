@@ -30,23 +30,6 @@ s.turn([0, 0, 0], { en: 'Turn the paper over.', pt: 'Vira o papel.' });
 // over the slanted edge into the cap's corner. Points are in 64ths of the sheet as first seen (white side up).
 const creases = s.source({} as never).creases;
 const near = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9;
-/** The crease from a to b, split off a longer one that starts at a. */
-const segment = (a: Vec2, b: Vec2) => {
-  const k = Object.keys(creases).find((n) => {
-    const c = creases[n];
-    const [from, to] = near(c.from, a) ? [c.from, c.to] : [c.to, c.from];
-    const along = (to[0] - from[0]) * (b[1] - from[1]) - (to[1] - from[1]) * (b[0] - from[0]);
-    return (
-      near(from, a) && Math.abs(along) < 1e-9 && (b[0] - a[0]) * (to[0] - b[0]) + (b[1] - a[1]) * (to[1] - b[1]) > -1e-9
-    );
-  });
-  if (!k) throw new Error(`No crease runs from ${a} to ${b}.`);
-  const c = creases[k];
-  if (!near(c.from, b) && !near(c.to, b)) s.split(k, b);
-  return Object.keys(creases).find((n) =>
-    [creases[n].from, creases[n].to].every((v) => near(v, a) || near(v, b))
-  ) as string;
-};
 /** The top (k = 0) or bottom (k = 1) cap. */
 const cap = (k: number, fold: { en: string; pt: string }, squashes: { en: string; pt: string }[]) => {
   /** A point in 64ths of the sheet as first seen, the bottom's turned half way round, in flat-paper coordinates. */
@@ -106,7 +89,7 @@ const cap = (k: number, fold: { en: string; pt: string }, squashes: { en: string
         [22, 58]
       ]
     ] as [number, number][][]
-  ).flatMap(([a, b]) => [segment(P(a[0], a[1]), P(b[0], b[1])), segment(P(64 - a[0], a[1]), P(64 - b[0], b[1]))]);
+  ).flatMap(([a, b]) => [s.segment(P(a[0], a[1]), P(b[0], b[1])), s.segment(P(64 - a[0], a[1]), P(64 - b[0], b[1]))]);
   const angles = s.angles(name);
   // the dash-dot line through each triangle that comes off the strip turns over with it: valley becomes mountain
   const flip = (n: string) =>
@@ -138,8 +121,8 @@ cap(
   { en: 'Fold the top half of the bottom strip down.', pt: 'Dobra para baixo a metade de cima da tira de baixo.' },
   [
     {
-      en: 'Squash the two pockets at the bottom the same way.',
-      pt: 'Espalma as duas bolsas de baixo da mesma forma.'
+      en: 'Squash a pocket at the bottom the same way.',
+      pt: 'Espalma uma bolsa de baixo da mesma forma.'
     },
     { en: 'And the last one. Your lantern is done.', pt: 'E a última. A tua lanterna está pronta.' }
   ]
@@ -150,7 +133,7 @@ export default s.source({
   name: { en: 'Paper lantern', pt: 'Lanterna de papel' },
   japaneseName: 'Chochin',
   category: 'objects',
-  difficulty: 'easy',
+  difficulty: 'medium',
   tags: ['lantern', 'chochin', 'kannon'],
   paperColor: '#C8102E',
   solve: true
