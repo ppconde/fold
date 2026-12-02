@@ -455,10 +455,14 @@ export function foldSequence(start: Vec3 = [0, 0, 0], size: Vec2 = [1, 1]) {
       fold: Record<string, number>,
       opts: Text & { hold: Vec2; tuck?: { layers: [PieceTest, PieceTest]; flaps: [PieceTest, PieceTest] } }
     ) {
+      const prior = { ...state };
       for (const [k, a] of Object.entries(fold)) {
         if (!creases[k]) throw new Error(`Collapse sets ${k}, which is not a crease.`);
         state[k] = a;
       }
+      // a crease flat at ±180 that ends at ∓180 is the same pose: it holds while the rest moves, and is only
+      // relabelled as the paper lands, its layers changing places (models/build.ts)
+      const settle = Object.keys(fold).some((k) => Math.abs(prior[k] ?? 0) === 180 && fold[k] === -(prior[k] ?? 0));
       const still = pieces.find((pc) =>
         inside(
           opts.hold,
@@ -474,7 +478,15 @@ export function foldSequence(start: Vec3 = [0, 0, 0], size: Vec2 = [1, 1]) {
         layers: [outlines(opts.tuck.layers[0]), outlines(opts.tuck.layers[1])],
         flaps: [outlines(opts.tuck.flaps[0]), outlines(opts.tuck.flaps[1])]
       };
-      steps.push({ fold, en: opts.en, pt: opts.pt, hold: held, stack: pieces, tuck });
+      steps.push({
+        fold,
+        ...(settle ? { settle } : {}),
+        en: opts.en,
+        pt: opts.pt,
+        hold: held,
+        stack: pieces,
+        tuck
+      });
     },
     /** Split crease `name` at `x` (flat-sheet coordinates); returns the name of the part past x. */
     split(name: string, x: Vec2): string {

@@ -74,7 +74,13 @@ function tree(model: Model, step: number): Tree {
   const list = trees.get(model) ?? [];
   trees.set(model, list);
   if (list[step]) return list[step];
-  const moves = (k: number, e: number) => movedCreases(model, k).has(e);
+  // a crease only relabelled as the paper lands (±180 to ∓180, held along the way) keeps the same pose
+  const moves = (k: number, e: number) => {
+    const a = model.steps[k - 1]?.angles[e];
+    const relabelled =
+      Math.abs(a) === 180 && model.steps[k].angles[e] === -a && model.steps[k].path.every((p) => p[e] === a);
+    return movedCreases(model, k).has(e) && !relabelled;
+  };
   // a step that moves no crease (a turn, a new held face) keeps the previous tree, so it joins exactly; one that
   // cuts gets its own, without the slit
   let from = step;

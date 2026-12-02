@@ -36,6 +36,8 @@ export type SourceStep = {
   stack?: StackPiece[];
   /** Layers that change places as the step lands (a reverse fold that swings over; written by foldSequence). */
   tuck?: Tuck;
+  /** A collapse whose creases are relabelled as it lands: the layers it moves settle into the order the checks pass. */
+  settle?: boolean;
   /** Slit crease name → how far along the cut its `from` and `to` ends lie (written by foldSequence's `slit`). */
   cut?: Record<string, [number, number]>;
 };
@@ -96,7 +98,7 @@ function faceOrdersOf(stack: StackPiece[], vertices: Vec2[], faces: number[][]):
 export function buildFold(src: ModelSource) {
   // only the solver reads a tuck's layer order off its motion (landedOrders); without it the layers end on the wrong
   // sides of their creases
-  const tucked = src.steps.findIndex((st) => st.tuck);
+  const tucked = src.steps.findIndex((st) => st.tuck || st.settle);
   if (tucked !== -1 && !src.solve) throw new Error(`${src.id} step ${tucked + 1} tucks, which needs solve: true.`);
   const { vertices, edges, assignments, edgeCrease, faces } = arrange(src.creases, src.size);
   const angles: Record<string, number> = {};
@@ -158,6 +160,34 @@ export function buildFold(src: ModelSource) {
     file_frames: frames
   };
   if (src.solve) {
+    // a collapse that settles moves with its relabelled creases held (the same pose), solved like any other;
+    // at 9/10 the paper has landed, and the creases take their new labels as the layers change places
+    src.steps.forEach((st, i) => {
+      if (!st.settle) return;
+      const frame = frames[i] as { edges_foldAngle: number[]; 'foldapp:path'?: number[][] };
+      const start = frames[i - 1].edges_foldAngle;
+      const held = frame.edges_foldAngle.map((a, e) => (Math.abs(a) === 180 && start[e] === -a ? -a : a));
+      // creases that open from ±180 swing the other way, over the stack rather than through it (the same pose)
+      const over = start.map((a, e) => (Math.abs(a) === 180 && Math.abs(held[e]) !== 180 ? -a : a));
+      // solved on the steps up to this one, so earlier cuts and paths hold (their solved paths are kept)
+      const upTo = {
+        ...fold,
+        file_frames: [
+          ...frames.slice(0, i - 1),
+          { ...frames[i - 1], edges_foldAngle: over },
+          { ...frame, edges_foldAngle: held }
+        ]
+      };
+      solvePaths(upTo);
+      const all = [over, ...(upTo.file_frames[i]['foldapp:path'] ?? []), held];
+      const at = (u: number) => {
+        const x = u * (all.length - 1);
+        const j = Math.min(Math.floor(x), all.length - 2);
+        return all[j].map((a, e) => a + (all[j + 1][e] - a) * (x - j));
+      };
+      const first = at(1 / 9).map((a, e) => (over[e] !== start[e] ? over[e] : a));
+      frame['foldapp:path'] = [first, ...Array.from({ length: 7 }, (_, j) => at((j + 2) / 9)), held];
+    });
     solvePaths(fold);
     // a collapse that tucks: the paper lands at 9/10 and holds still while the layers change places
     src.steps.forEach((st, i) => {
@@ -188,7 +218,11 @@ export function buildFold(src: ModelSource) {
           flaps: st.tuck.flaps.map(facesIn)
         }
     );
-    motionOrders(fold, tucks as (Tuck<number> | undefined)[]);
+    motionOrders(
+      fold,
+      tucks as (Tuck<number> | undefined)[],
+      src.steps.map((st) => !!st.settle)
+    );
   }
   // the homepage opens the finished model out all at once; finely, so the paper stays joined
   // toward the angles as the swings of tucks left them (the same pose), then the tucks' last relabel
