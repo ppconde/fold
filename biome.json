@@ -5,6 +5,7 @@
     "includes": [
       "**",
       "!src/routeTree.gen.ts",
+      "!.agents",
       "!.claude",
       "!.impeccable",
       "!docs",
