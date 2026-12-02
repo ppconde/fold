@@ -152,7 +152,7 @@ export default s.source({
   name: { en: 'Pig', pt: 'Porco' },
   japaneseName: 'Buta',
   category: 'animals',
-  difficulty: 'easy',
+  difficulty: 'medium',
   tags: ['pig', 'animal', 'farm'],
   paperColor: '#D98C8C',
   solve: true

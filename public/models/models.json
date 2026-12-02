@@ -9,7 +9,7 @@
       },
       "japaneseName": "Orizuru",
       "category": "animals",
-      "difficulty": "medium",
+      "difficulty": "hard",
       "tags": [
         "crane",
         "bird",
@@ -92,7 +92,7 @@
       },
       "japaneseName": "Kujira",
       "category": "animals",
-      "difficulty": "easy",
+      "difficulty": "medium",
       "tags": [
         "whale",
         "animal",
@@ -124,7 +124,7 @@
       },
       "japaneseName": "Buta",
       "category": "animals",
-      "difficulty": "easy",
+      "difficulty": "medium",
       "tags": [
         "pig",
         "animal",
@@ -140,7 +140,7 @@
       },
       "japaneseName": "Yakko-san",
       "category": "figures",
-      "difficulty": "easy",
+      "difficulty": "medium",
       "tags": [
         "servant",
         "figure",

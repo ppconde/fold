@@ -52,7 +52,7 @@ test('filters update the URL and the cards, and survive a reload', async ({ page
 });
 
 test('an empty result offers to clear the filters', async ({ page }) => {
-  await page.goto('/library?cat=animals&diff=hard');
+  await page.goto('/library?cat=flowers&diff=hard');
   await expect(page.getByText('No folds match.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page).toHaveURL(/\/library$/);
