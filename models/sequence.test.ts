@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { foldedPositions, layerHeights } from '../src/fold/fold';
 import { loadModel } from '../src/fold/load-model';
 import type { Vec2 } from '../src/fold/types';
-import { buildFold } from './build';
+import { overlap } from './arrange';
+import { buildFold, inside } from './build';
 import { checkModel } from './check';
-import { diamond, diamondSequence, foldSequence } from './sequence';
+import { diamond, diamondSequence, foldSequence, has } from './sequence';
 
 const entry = {
   id: 'test',
@@ -383,5 +384,97 @@ describe('slit', () => {
     const s = foldSequence();
     s.slit('cut', [0, 0.5], [1, 0.5], text);
     expect(() => loadModel(buildFold(s.source({ ...entry, tags: [] })))).toThrow(/separate pieces/);
+  });
+});
+
+describe('under', () => {
+  /**
+   * A frame: each side strip folded in, mitred at the corners with short slits, each tucked under the strip before.
+   * With `last` the top strip goes under the right one and over the left one: a pinwheel, the left strip split.
+   */
+  const frame = (last: 'none' | 'loop' | 'split') => {
+    const s = foldSequence();
+    const [w, h] = [0.2, 0.15];
+    for (const [corner, tip] of [
+      [
+        [0, 0],
+        [w, h]
+      ],
+      [
+        [1, 0],
+        [1 - w, h]
+      ],
+      [
+        [1, 1],
+        [1 - w, 1 - h]
+      ],
+      [
+        [0, 1],
+        [w, 1 - h]
+      ]
+    ] as [Vec2, Vec2][])
+      s.slit('mitre', corner, tip, text);
+    // the untagged paper within a strip, short of the corners
+    const strip = (x0: number, y0: number, x1: number, y1: number) => (tags: string[], _: Vec2, o: Vec2[]) =>
+      !tags.length &&
+      overlap(o, [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1]
+      ]).area > 1e-9;
+    s.fold('l', [w, 0], [w, 1], { valley: true, tag: 'L', only: strip(0, h, w, 1 - h), hold: [0.5, 0.5], ...text });
+    if (last === 'split') s.flat('lmid', [0, 0.5], [1, 0.5], has('L'));
+    s.fold('b', [1, h], [0, h], { valley: true, tag: 'B', only: strip(w, 0, 1 - w, h), under: has('L'), ...text });
+    s.fold('r', [1 - w, 1], [1 - w, 0], {
+      valley: true,
+      tag: 'R',
+      only: strip(1 - w, h, 1, 1 - h),
+      under: has('B'),
+      ...text
+    });
+    if (last !== 'none')
+      s.fold('t', [0, 1 - h], [1, 1 - h], { valley: true, only: strip(w, 1 - h, 1 - w, 1), under: has('R'), ...text });
+    return loadModel(buildFold(s.source({ ...entry, tags: [] })));
+  };
+  /** Height at the end of the model of the face under paper point p. */
+  const heightAt = (model: ReturnType<typeof loadModel>, p: Vec2) =>
+    layerHeights(model, model.steps.length - 1)[
+      model.faces.findIndex((f) =>
+        inside(
+          p,
+          f.map((v) => model.vertices[v])
+        )
+      )
+    ];
+
+  it('tucks a flap under the pieces it picks, and over the rest', () => {
+    const model = frame('none');
+    expect(checkModel(model)).toEqual([]);
+    const [l, b, r] = (
+      [
+        [0.1, 0.3],
+        [0.5, 0.07],
+        [0.9, 0.3]
+      ] as Vec2[]
+    ).map((p) => heightAt(model, p));
+    expect(r).toBeLessThan(b);
+    expect(b).toBeLessThan(l);
+  });
+
+  it('refuses layers that loop, and closes a pinwheel once a flat crease splits the flap it wraps', () => {
+    expect(() => frame('loop')).toThrow(/loop; split a flap/);
+    const model = frame('split');
+    expect(checkModel(model)).toEqual([]);
+    const [lTop, t, r, b, lBottom] = (
+      [
+        [0.1, 0.7],
+        [0.5, 0.93],
+        [0.9, 0.5],
+        [0.5, 0.07],
+        [0.1, 0.3]
+      ] as Vec2[]
+    ).map((p) => heightAt(model, p));
+    expect([lTop < t, t < r, r < b, b < lBottom]).toEqual([true, true, true, true]);
   });
 });

@@ -1,6 +1,6 @@
 import { Euler, MathUtils, Matrix3, Matrix4, Vector2 } from 'three';
 import type { Vec2, Vec3 } from '../src/fold/types';
-import { arrange, type Crease, signedArea } from './arrange';
+import { arrange, type Crease, overlap, signedArea } from './arrange';
 import { inside, type ModelSource, type SourceStep, type Tuck } from './build';
 
 type Text = { en: string; pt: string };
@@ -91,7 +91,44 @@ type FoldOptions = Text & {
   over?: boolean;
   /** With `over`: end tucked inside as a real reverse fold does all the same, the layers changing places as it lands (see `Tuck`). */
   tuck?: boolean;
+  /**
+   * Tuck the flap under the still pieces this picks (lift them, fold, lay them back): it lands beneath them where
+   * they overlap it, and on top of the rest as usual. A pinwheel lock: split the first flap with `flat` first.
+   */
+  under?: PieceTest;
 };
+
+/**
+ * `pieces` bottom to top, re-sorted so each of `flaps` lies beneath the overlapping pieces `under` picks; every
+ * other overlapping pair keeps its order. Throws when that order loops.
+ */
+function tuckUnder(pieces: Piece[], flaps: Piece[], under: PieceTest, name: string): Piece[] {
+  const view = pieces.map((pc) => pc.outline.map((v) => apply(pc.toView, v)));
+  const picked = pieces.map((pc) => !flaps.includes(pc) && under(pc.tags, centroid(pc.outline), pc.outline));
+  const below = pieces.map((): number[] => []);
+  let hit = false;
+  for (let i = 0; i < pieces.length; i++) {
+    for (let j = i + 1; j < pieces.length; j++) {
+      if (overlap(view[i], view[j]).area < 1e-9) continue;
+      const flipped = picked[i] && flaps.includes(pieces[j]);
+      hit ||= flipped;
+      if (flipped) below[i].push(j);
+      else below[j].push(i);
+    }
+  }
+  if (!hit) throw new Error(`Fold ${name} tucks under pieces it doesn't land on.`);
+  // stable topological sort: the lowest piece whose pieces below are all placed goes next
+  const out: number[] = [];
+  while (out.length < pieces.length) {
+    const next = pieces.findIndex((_, i) => !out.includes(i) && below[i].every((b) => out.includes(b)));
+    if (next === -1)
+      throw new Error(
+        `Fold ${name}: the layers would loop; split a flap they wrap with flat() so each part lies one way.`
+      );
+    out.push(next);
+  }
+  return out.map((i) => pieces[i]);
+}
 
 /**
  * Write a model as the folds a person makes. The sheet starts turned by `start` about its centre (as the
@@ -334,6 +371,7 @@ export function foldSequence(start: Vec3 = [0, 0, 0], size: Vec2 = [1, 1]) {
       // a simple fold turns the moving layers over as one: they reverse, and land on top (valley) or underneath
       flaps.reverse();
       pieces = opts.valley ? [...next, ...flaps] : [...flaps, ...next];
+      if (opts.under) pieces = tuckUnder(pieces, flaps, opts.under, name);
       let hold: Vec2 | undefined;
       if (opts.hold) {
         const still = pieces.find(
@@ -424,6 +462,37 @@ export function foldSequence(start: Vec3 = [0, 0, 0], size: Vec2 = [1, 1]) {
       if (!Object.keys(span).length) throw new Error(`Slit ${name} doesn't cut any paper.`);
       pieces = next;
       steps.push({ cut: span, en: text.en, pt: text.pt, stack: pieces });
+    },
+    /**
+     * A flat crease along p→q (view coordinates) through the pieces `only` picks (all, without it), with no step:
+     * each part of a piece it splits can then lie at its own place in the stack, as a pinwheel's first flap does.
+     */
+    flat(name: string, p: Vec2, q: Vec2, only?: PieceTest) {
+      const next: Piece[] = [];
+      for (const piece of pieces) {
+        const { left, right, ends } = cut(
+          piece.outline.map((v) => apply(piece.toView, v)),
+          p,
+          q
+        );
+        if (
+          (only && !only(piece.tags, centroid(piece.outline), piece.outline)) ||
+          area(left) < 1e-9 ||
+          area(right) < 1e-9
+        ) {
+          next.push(piece);
+          continue;
+        }
+        const back = piece.toView.clone().invert();
+        const [from, to] = ends.filter((e, i) => ends.findIndex((o) => near(o, e)) === i).map((e) => apply(back, e));
+        claim(name, from, to, 'F', false);
+        next.push(
+          { ...piece, outline: left.map((v) => apply(back, v)) },
+          { ...piece, outline: right.map((v) => apply(back, v)) }
+        );
+      }
+      if (next.length === pieces.length) throw new Error(`Flat crease ${name} doesn't split any piece.`);
+      pieces = next;
     },
     /** Fold and unfold in one step: the crease is made, the paper lies flat again. */
     crease(name: string, p: Vec2, q: Vec2, opts: FoldOptions) {
