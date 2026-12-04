@@ -61,6 +61,17 @@ export function inside(p: Vec2, poly: Vec2[]): boolean {
   return hit;
 }
 
+export const side = (p: Vec2, q: Vec2, v: Vec2) => (q[0] - p[0]) * (v[1] - p[1]) - (q[1] - p[1]) * (v[0] - p[0]);
+/** Is v on segment ab (strictly between the ends when `interior`)? */
+export function onSegment(v: Vec2, a: Vec2, b: Vec2, interior = false): boolean {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (Math.abs(side(a, b, v)) > 1e-9 * l) return false;
+  const t = ((v[0] - a[0]) * (b[0] - a[0]) + (v[1] - a[1]) * (b[1] - a[1])) / (l * l);
+  const m = interior ? 1e-9 / l : -1e-9 / l;
+  return t > m && t < 1 - m;
+}
+export const onOutline = (v: Vec2, poly: Vec2[]) => poly.some((a, i) => onSegment(v, a, poly[(i + 1) % poly.length]));
+
 /**
  * FOLD faceOrders for a stack: [f, g, s] for every two faces whose pieces overlap in the view, with
  * s = +1 when f lies on the side g's normal points to. Faces of one piece lie side by side, never stacked.
@@ -107,14 +118,15 @@ export function buildFold(src: ModelSource) {
       if (!src.creases[name]) throw new Error(`${src.id} step ${i + 1} folds ${name}, which is not a crease.`);
       angles[name] = angle;
     }
-    const held =
-      step.hold &&
+    // a point on a crease a later step adds can miss both faces by a rounding error: then take a face it touches
+    const holding = (test: typeof inside) =>
       faces.findIndex((f) =>
-        inside(
+        test(
           step.hold as Vec2,
           f.map((v) => vertices[v])
         )
       );
+    const held = step.hold && ([inside, onOutline].map(holding).find((f) => f !== -1) ?? -1);
     if (held === -1) throw new Error(`${src.id} step ${i + 1} holds a point outside the paper.`);
     // faceOrders only where the stacking changes; the loader carries it into later steps
     const path = (step.path ?? []).map((knot) => edgeCrease.map((name) => (name && (knot[name] ?? before[name])) || 0));

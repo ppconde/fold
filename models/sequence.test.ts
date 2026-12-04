@@ -5,6 +5,7 @@ import type { Vec2 } from '../src/fold/types';
 import { buildFold } from './build';
 import { checkModel } from './check';
 import { diamond, diamondSequence, foldSequence } from './sequence';
+import { basicShape1 } from './src/bases';
 
 const entry = {
   id: 'test',
@@ -145,6 +146,23 @@ describe('foldSequence', () => {
     const model = loadModel(buildFold(s.source({ ...entry, tags: [], solve: true })));
     expect(Object.values(model.steps[2].angles).filter((a, e) => a && !model.steps[1].angles[e])).toEqual([180, 180]);
     expect([1, 2].map((k) => model.steps[k].kind === 'reverse')).toEqual([false, true]);
+  });
+
+  it("reverse-folds one corner flap of basic shape 1 inside (the ghost's arm)", () => {
+    const s = basicShape1();
+    s.turn([0, 0, 45], text);
+    // the flap's two layers on the flat sheet: the lower quarter's left half in front, the left quarter's lower half behind
+    const front = ([x, y]: Vec2) => y < 0.5 && y < x && x < 0.5;
+    const back = ([x, y]: Vec2) => x < 0.5 && x < y && y < 0.5;
+    s.fold('arm', [0.5 + Math.sqrt(0.75), 0.5], [0.5, 0], {
+      valley: (_, at) => back(at),
+      only: (_, at) => front(at) || back(at),
+      over: true,
+      tuck: true,
+      hold: [0.56, 0.3],
+      ...text
+    });
+    expect(checkModel(loadModel(buildFold(s.source({ ...entry, tags: [], solve: true }))))).toEqual([]);
   });
 
   it('turns a two-layer flap back over both its hinges', () => {
