@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foldedPositions, layerHeights } from '../src/fold/fold';
+import { foldedPositions, layerHeights, movingFaces, reverseFan } from '../src/fold/fold';
 import { loadModel } from '../src/fold/load-model';
 import type { Vec2 } from '../src/fold/types';
 import { buildFold } from './build';
@@ -145,6 +145,30 @@ describe('foldSequence', () => {
     const model = loadModel(buildFold(s.source({ ...entry, tags: [], solve: true })));
     expect(Object.values(model.steps[2].angles).filter((a, e) => a && !model.steps[1].angles[e])).toEqual([180, 180]);
     expect([1, 2].map((k) => model.steps[k].kind === 'reverse')).toEqual([false, true]);
+  });
+
+  it('wraps an outside reverse fold round the body: the near layers over all of it, the far ones under', () => {
+    const s = foldSequence();
+    s.fold('half', [0, 0.5], [1, 0.5], { valley: true, hold: [0.5, 0.25], ...text });
+    s.fold('quarter', [0.5, 0], [0.5, 1], { valley: true, tag: 'near', hold: [0.75, 0.25], ...text });
+    s.fold('tip', [0.5, 0.3], [0.7, 0.5], {
+      valley: (tags) => tags.includes('near'),
+      over: true,
+      tuck: 'outside',
+      hold: [0.8, 0.2],
+      ...text
+    });
+    const model = loadModel(buildFold(s.source({ ...entry, tags: [], solve: true })));
+    expect(checkModel(model)).toEqual([]);
+    const h = layerHeights(model, 3);
+    const flap = movingFaces(model, 3);
+    const body = h.filter((_, f) => !flap.has(f));
+    const sides = [...flap].map((f) => (h[f] > Math.max(...body) ? 1 : h[f] < Math.min(...body) ? -1 : 0));
+    expect(new Set(sides)).toEqual(new Set([1, -1]));
+    // the player keeps the body shut and parts the flap round it
+    const fan = reverseFan(model, 3);
+    expect(fan?.outside).toBe(true);
+    expect(fan?.group.every((g, f) => g === (flap.has(f) ? 0 : null))).toBe(true);
   });
 
   it('turns a two-layer flap back over both its hinges', () => {
